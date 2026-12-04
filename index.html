@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="tl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>DOG BITE RUN - TO RACCOON CITY - 1-100</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#000;color:#fff;padding:10px;overflow-x:hidden}
+h1{text-align:center;color:#ff0000;font-size:24px}h1 span{color:#00ff00}
+#top{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px}
+.card{background:#222;padding:10px;border-radius:12px;border:2px solid gold;text-align:center;min-width:100px}
+.card b{display:block;color:gold;font-size:16px}
+.card.red{border-color:red}.card.red b{color:red}
+#timerBar{width:100%;max-width:950px;height:22px;background:#333;border-radius:20px;margin:10px auto;overflow:hidden;border:2px solid gold}
+#timerFill{height:100%;background:linear-gradient(90deg,#00ff00,gold,red);width:100%;transition:width 1s}
+#road{position:relative;width:100%;max-width:950px;height:280px;background:linear-gradient(#0a1a0a,#333);border:3px solid red;border-radius:15px;margin:10px auto;overflow:hidden}
+#player{position:absolute;font-size:45px;left:20px;top:120px;z-index:10}
+.zombie{position:absolute;font-size:38px;z-index:5;cursor:pointer}
+.survivor{position:absolute;font-size:35px;z-index:5;cursor:pointer}
+#city{position:absolute;right:10px;top:80px;font-size:70px}
+button{background:#ff0000;color:#fff;border:none;padding:12px 16px;border-radius:50px;font-weight:bold;cursor:pointer;margin:4px}
+button.green{background:#00ff00;color:#000} button.gold{background:gold;color:#000} button.blue{background:#00aaff;color:#fff} button.pink{background:#ff69b4;color:#fff}
+#controls{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#log{background:#111;height:110px;overflow-y:auto;padding:8px;font-size:12px;border-radius:10px;margin:10px auto;max-width:950px}
+#deadScreen{position:fixed;inset:0;background:rgba(0,0,0,0.97);display:none;align-items:center;justify-content:center;z-index:999;text-align:center;padding:20px}
+#birkin{font-size:90px;animation:shake .3s infinite}
+@keyframes shake{0%{transform:translateX(0)}50%{transform:translateX(10px)}100%{transform:translateX(-10px)}}
+</style></head>
+<body>
+<h1>🐶 <span>DOG BITE RUN TO RACCOON CITY</span> 🐶<br><small>KINAGAT KA NG PET MONG ASO - TIMER - LEVELS 1-100 - PATAYIN ZOMBIES - HANAPIN ANTIDOTE!</small></h1>
+<p style="text-align:center;font-size:12px">Kinagat ka ng pet mong aso, bigla sya nawala! May virus ka na! May timer ka lang para makatawid sa malayong siyudad ng Raccoon City! Andun yung Antidote / Love Potion Extractor para GUMALING KA! Patayin mo zombies sa paligid mo bago ka makarating! Pag naubos timer, magiging Stage 5 William Birkin ka na, game over!</p>
+
+<div id="top">
+<div class="card">🐶 LEVEL<b id="level">1 / 100</b></div>
+<div class="card">⏰ TIMER<b id="timer">120</b> sec</div>
+<div class="card red">❤️ LIFE / VIRUS<b id="hp">100%</b></div>
+<div class="card">🧟 ZOMBIES PATAY<b id="kills">0</b></div>
+<div class="card">👻 RESCUED<b id="rescued">0</b></div>
+<div class="card">💗 ANTIDOTE<b id="antidote">0 / 3</b></div>
+<div class="card">📍 DISTANCE<b id="dist">0 / 900m</b></div>
+</div>
+<div id="timerBar"><div id="timerFill"></div></div>
+
+<div id="road">
+<div id="player">🧍‍♂️🐶</div>
+<div id="city">🏙️<br><small style="font-size:11px">RACCOON CITY<br>ANTIDOTE DITO!</small></div>
+</div>
+
+<div id="controls">
+<button onclick="movePlayer(40)">➡️ TAKBO PA RACCOON CITY!</button>
+<button onclick="movePlayer(-20)">⬅️ ATRAS</button>
+<button class="green" onclick="attackZombie()">⚔️ ATAKE ZOMBIE SA HARAP!</button>
+<button class="gold" onclick="useAntidote()">💗 GAMITIN ANTIDOTE - GAMOT!</button>
+<button class="pink" onclick="rescueSurvivor()">👻 RESCUE SURVIVOR - KAUSAPIN, HINDI PILITIN!</button>
+<button class="blue" onclick="speakAI('Dog bite run! Takbo papuntang Raccoon City!')">🗣️ AI VOICE</button>
+<button onclick="enterVR()">🥽 VR UI</button>
+<button onclick="playSound(900)">🔊 SOUND</button>
+</div>
+
+<div id="log">👋 Kinagat ka ng pet mong aso! Bigla sya nawala! May virus ka na! Magmadali ka! Takbo papuntang Raccoon City! Patayin mo zombies! Hanapin antidote para gumaling ka at hindi ka maging Stage 5 Birkin!</div>
+
+<div id="deadScreen"><div>
+<div id="birkin">🧟‍♂️</div>
+<h1 style="color:red;font-size:35px">💀 TOO LATE! NAGING STAGE 5 WILLIAM BIRKIN KA NA!</h1>
+<h2 style="color:#00ff00">🗣️ AI VOICE: TOO LATE! TRANSFORM KA NA!</h2>
+<p id="deadText"></p>
+<button class="gold" onclick="resetGame()">🔄 ULIT - GOODLUCK!</button>
+</div></div>
+
+<script>
+let level=1, hp=100, kills=0, rescued=0, antidote=0, dist=0, timer=120, timerInterval=null, px=20;
+let synth=window.speechSynthesis;
+function speakAI(t){synth.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='fil-PH';u.rate=1.05;synth.speak(u);}
+function log(t){let l=document.getElementById('log');l.innerHTML=t+"<br>"+l.innerHTML;}
+function playSound(f){try{let ctx=new (window.AudioContext||window.webkitAudioContext)();let o=ctx.createOscillator();let g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.setValueAtTime(f,ctx.currentTime);o.start();g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.3);o.stop(ctx.currentTime+0.3);}catch(e){}}
+function playGunshot(){try{let ctx=new (window.AudioContext||window.webkitAudioContext)();let o=ctx.createOscillator();let g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.setValueAtTime(1000,ctx.currentTime);o.frequency.setValueAtTime(50,ctx.currentTime+0.15);o.start();o.stop(ctx.currentTime+0.5);}catch(e){}}
+function update(){
+document.getElementById('level').innerText=level+" / 100";
+document.getElementById('timer').innerText=timer;
+document.getElementById('timerFill').style.width=(timer/120*100)+"%";
+document.getElementById('hp').innerText=hp+"%";
+document.getElementById('kills').innerText=kills;
+document.getElementById('rescued').innerText=rescued;
+document.getElementById('antidote').innerText=antidote+" / 3";
+document.getElementById('dist').innerText=dist+" / 900m";
+document.getElementById('player').style.left=px+"px";
+}
+function startTimer(){
+if(timerInterval) return;
+timerInterval=setInterval(()=>{
+timer--; hp-=0.5; // virus kumakalat, bumababa life mo kada segundo
+update();
+if(timer<=20 && timer>0){ playSound(1200); log(`⚠️ ${timer} sec na lang! Bilis! Virus kumakalat! Life mo ${Math.floor(hp)}%!`); }
+if(timer<=0 || hp<=0){ clearInterval(timerInterval); failGame(); }
+},1000);
+}
+function movePlayer(dx){
+startTimer();
+px=Math.max(20,Math.min(850,px+dx)); dist=px-20; // distance
+log(`🏃 Tumakbo ka! Distance: ${dist}m papuntang Raccoon City!`);
+playSound(600);
+if(px>=800){ reachCity(); }
+update();
+}
+function spawnZombie(){
+let road=document.getElementById('road');
+let z=document.createElement('div'); z.className='zombie'; z.innerText='🧟';
+z.style.left=(200+Math.random()*600)+"px"; z.style.top=(50+Math.random()*150)+"px";
+z.onclick=()=>{ killZombie(z); };
+road.appendChild(z);
+setTimeout(()=>{ if(z.isConnected) z.remove(); },6000);
+}
+function spawnSurvivor(){
+let road=document.getElementById('road');
+let s=document.createElement('div'); s.className='survivor'; s.innerText='👻';
+s.style.left=(200+Math.random()*600)+"px"; s.style.top=(50+Math.random()*150)+"px";
+s.onclick=()=>{ rescueSurvivorEl(s); };
+road.appendChild(s);
+setTimeout(()=>{ if(s.isConnected) s.remove(); },6000);
+}
+function killZombie(el){
+kills++;
+if(Math.random()<0.4){ antidote++; log(`✅ PINATAY MO ZOMBIE! +1 Antidote piece! Antidote: ${antidote}/3`); }
+else{ log(`✅ PINATAY MO ZOMBIE! Kills: ${kills}`); }
+playSound(300); speakAI('Pinatay mo ang zombie!');
+if(el) el.remove();
+update();
+}
+function attackZombie(){
+startTimer();
+let zombies=document.querySelectorAll('.zombie');
+if(zombies.length===0){ log("Walang zombie sa harap mo! Takbo ka pa!"); return; }
+killZombie(zombies[0]);
+// 20% chance tinamaan ka rin
+if(Math.random()<0.2){ hp-=10; log(`💀 TINAMAAN KA NG ZOMBIE! -10% Life! Life mo ${hp}%!`); }
+update();
+}
+function rescueSurvivorEl(el){
+rescued++;
+log(`👻 NI-RESCUE MO SURVIVOR! Kinausap mo sya, pumayag sya sumama sayo ng kusa! Hindi mo sya pinilit! Rescued: ${rescued}`);
+speakAI('Ni-rescue mo ang survivor!');
+playSound(1000);
+if(el) el.remove();
+update();
+}
+function rescueSurvivor(){
+startTimer();
+let surv=document.querySelectorAll('.survivor');
+if(surv.length===0){ log("Walang survivor dito! Takbo ka pa!"); return; }
+rescueSurvivorEl(surv[0]);
+}
+function useAntidote(){
+if(antidote<=0){ log("❌ Walang antidote! Pumatay ka muna ng zombie para makakuha ng antidote piece!"); return; }
+antidote--; hp=Math.min(100,hp+30);
+log(`💗 GINAMIT MO ANTIDOTE! +30% Life! Gumaling ka ng konti! Life: ${hp}% | Antidote: ${antidote}`);
+speakAI('Ginamit mo ang antidote! Gumaling ka!');
+update();
+}
+function reachCity(){
+clearInterval(timerInterval);
+log(`🏙️ NAKARATING KA SA RACCOON CITY! Level ${level} tapos! Nakakuha ka ng Love Potion Extractor para GAMUTIN ka!`);
+speakAI(`Nakarating ka sa Raccoon City! Level ${level} tapos!`);
+hp=100; antidote=0; px=20; dist=0;
+if(level<100){ level++; timer=120; log(`🎉 LEVEL UP! Level ${level} na! Next city, mas malayo, mas maraming zombie! Goodluck!`); }
+else{ log("🏆 TAPOS MO 100 LEVELS! Gumaling ka na! Hindi ka naging Stage 5 Birkin! Hindi ka single habambuhay na monster!"); speakAI('Panalo ka! Gumaling ka na!'); }
+update();
+}
+function failGame(){
+playGunshot();
+document.getElementById('deadScreen').style.display='flex';
+document.getElementById('deadText').innerHTML=`Naubos timer o naubos life mo! Too late!<br>Level mo: ${level} / 100 | Zombies napatay mo: ${kills} | Na-rescue mo: ${rescued}<br><br>🧪 NAGING STAGE 5 WILLIAM BIRKIN KA NA! Virus ka na, monster ka na!<br>Pero hindi ka papatay ng mga single — kailangan mo magpagaling, hindi mang-biktima.<br><br>Goodluck next try: Takbo kaagad, patayin zombies, gamitin antidote, rescue survivors ng kusa!`;
+speakAI('Too late! Naging Stage 5 William Birkin ka na! Game over!');
+}
+function enterVR(){
+document.body.style.background='linear-gradient(45deg,#000,#1a0000,#000)';
+speakAI('VR mode! Nasa daan ka papuntang Raccoon City!');
+window.addEventListener('deviceorientation',e=>{let x=e.gamma||0; document.body.style.transform=`perspective(800px) rotateY(${x*0.4}deg)`;});
+}
+function resetGame(){
+level=1; hp=100; kills=0; rescued=0; antidote=0; dist=0; timer=120; px=20;
+if(timerInterval){ clearInterval(timerInterval); timerInterval=null; }
+document.getElementById('deadScreen').style.display='none';
+document.querySelectorAll('.zombie,.survivor').forEach(e=>e.remove());
+log("🔄 Bagong laro! Kinagat ka ulit ng aso mo! Takbo kaagad papuntang Raccoon City! Goodluck!");
+update();
+}
+// Spawn zombies and survivors
+setInterval(()=>{ if(document.querySelectorAll('.zombie').length<4) spawnZombie(); if(document.querySelectorAll('.survivor').length<2) spawnSurvivor(); },2000);
+document.addEventListener('keydown',e=>{
+if(e.key==='ArrowRight'||e.key==='d') movePlayer(40);
+if(e.key==='ArrowLeft'||e.key==='a') movePlayer(-20);
+if(e.key===' ') attackZombie();
+});
+update();
+</script>
+</body></html>
